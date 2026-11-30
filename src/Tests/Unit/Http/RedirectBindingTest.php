@@ -164,7 +164,7 @@ MESSAGE;
 
         $requestUri = 'https://my-service-provider.example?'
             . ReceivedAuthnRequestQueryString::PARAMETER_REQUEST . '=' . self::ENCODED_MESSAGE;
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $redirectBinding = new RedirectBinding($dummySignatureVerifier, $dummyEntityRepository);
         $redirectBinding->receiveSignedAuthnRequestFrom($request);
@@ -185,7 +185,7 @@ MESSAGE;
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE . '=' . urlencode(base64_encode('signature'))
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE_ALGORITHM . '=signature-algorithm';
 
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $mockEntityRepository
             ->shouldReceive('hasServiceProvider')
@@ -219,7 +219,7 @@ MESSAGE;
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE . '=' . urlencode(base64_encode('signature'))
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE_ALGORITHM . '=signature-algorithm';
 
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $dummySignatureVerifier
             ->shouldReceive('verifySignatureAlgorithmSupported')
@@ -248,7 +248,7 @@ MESSAGE;
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE . '=' . urlencode(base64_encode('signature'))
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE_ALGORITHM . '=signature-algorithm';
 
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $dummySignatureVerifier
             ->shouldReceive('verifySignatureAlgorithmSupported')
@@ -274,7 +274,7 @@ MESSAGE;
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE . '=' . urlencode(base64_encode('signature'))
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE_ALGORITHM . '=signature-algorithm';
         ;
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $mockEntityRepository
             ->shouldReceive('hasServiceProvider')
@@ -333,7 +333,7 @@ MESSAGE;
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE . '=' . urlencode(base64_encode('signature'))
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE_ALGORITHM . '=signature-algorithm';
         ;
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $dummyEntityRepository
             ->shouldReceive('hasServiceProvider')
@@ -361,7 +361,7 @@ MESSAGE;
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE . '=' . urlencode(base64_encode('signature'))
             . '&' . ReceivedAuthnRequestQueryString::PARAMETER_SIGNATURE_ALGORITHM . '=signature-algorithm';
         ;
-        $request = new Request([], [], [], [], [], ['REQUEST_URI' => $requestUri]);
+        $request = Request::create($requestUri);
 
         $dummyEntityRepository
             ->shouldReceive('hasServiceProvider')
