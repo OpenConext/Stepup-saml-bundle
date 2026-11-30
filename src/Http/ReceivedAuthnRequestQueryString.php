@@ -18,11 +18,13 @@
 
 namespace Surfnet\SamlBundle\Http;
 
-use RobRichards\XMLSecLibs\XMLSecurityKey;
+use SimpleSAML\XMLSecurity\Key\PublicKey;
 use Surfnet\SamlBundle\Exception\LogicException;
 use Surfnet\SamlBundle\Exception\RuntimeException;
 use Surfnet\SamlBundle\Http\Exception\InvalidReceivedAuthnRequestQueryStringException;
 use Surfnet\SamlBundle\Http\Exception\InvalidRequestException;
+use Surfnet\SamlBundle\SAML2\BridgeContainer;
+use Surfnet\SamlBundle\Signing\SignatureAlgorithms;
 
 final class ReceivedAuthnRequestQueryString implements SignatureVerifiable
 {
@@ -173,7 +175,7 @@ final class ReceivedAuthnRequestQueryString implements SignatureVerifiable
             $errorMessage = $message;
             return true;
         });
-        $samlRequest = gzinflate($samlRequest);
+        $samlRequest = gzinflate($samlRequest, BridgeContainer::INFLATE_SIZE_LIMIT);
         restore_error_handler();
 
         if ($samlRequest === false) {
@@ -181,6 +183,14 @@ final class ReceivedAuthnRequestQueryString implements SignatureVerifiable
                 'Failed inflating SAML Request; error "%d": "%s"',
                 $errorNo,
                 $errorMessage
+            ));
+        }
+
+        // gzinflate()'s max_length is only approximate, so enforce the exact limit here.
+        if (strlen($samlRequest) > BridgeContainer::INFLATE_SIZE_LIMIT) {
+            throw new InvalidRequestException(sprintf(
+                'Failed inflating SAML Request; it exceeds %d bytes',
+                BridgeContainer::INFLATE_SIZE_LIMIT
             ));
         }
 
@@ -226,9 +236,10 @@ final class ReceivedAuthnRequestQueryString implements SignatureVerifiable
         return $this->getSignedQueryString();
     }
 
-    public function verify(XMLSecurityKey $key): bool
+    public function verify(PublicKey $key): bool
     {
-        $isVerified = $key->verifySignature($this->getSignedRequestPayload(), $this->getDecodedSignature());
-        return $isVerified === 1;
+        $verifier = SignatureAlgorithms::forRedirectVerification($this->getSignatureAlgorithm(), $key);
+
+        return $verifier->verify($this->getSignedRequestPayload(), $this->getDecodedSignature());
     }
 }

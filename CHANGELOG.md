@@ -1,3 +1,46 @@
+# Unreleased (8.0.0)
+- `private_key_agent.enabled` accepts uncast `%env()%` values, resolved at container compilation; agent tokens and
+  URL stay lazy
+- Guard POST AuthnRequest and `ResponseProcessor` XML signatures against forbidden transforms
+- Return HTTP 400 for AuthnRequests over POST and Redirect with a missing parameter, query, base64 or inflate errors,
+  malformed XML, schema violations or protocol violations
+- Write AuthnRequest `IssueInstant` in UTC regardless of the PHP default timezone
+- `SamlAuthenticator` and `SamlInteractionProvider` store the pending request ID only after the AuthnRequest is signed
+- Reject an `EncryptedKey` outside the `KeyInfo` of the `EncryptedData` with an explicit `InvalidAssertionException`
+- `Entity\IdentityProvider` wraps saml2's final `Configuration\IdentityProvider` instead of extending it
+- Try every configured certificate when verifying POST AuthnRequest signatures, so rollover certificates work
+- Reject malformed signatures and unsupported algorithms in the deprecated AuthnRequest path, where unsigned requests
+  now verify as false; preserve empty RelayState
+- Update example controllers for attribute routes, the remote IdP, HTTP errors, conditional InResponseTo checks and
+  agent signing failures; remove raw SAML and attribute logging
+- Require RSA-SHA256 for agent signing identities; bearer tokens never appear in validation errors
+- Reject non-RSA XML signature methods
+- Migrate to `simplesamlphp/saml2` 7 (`^7.0.0-rc6`) and `simplesamlphp/xml-security` 3.1 (`~3.1.1`); remove
+  `robrichards/xmlseclibs`
+- Require PHP 8.5; CI matrix is PHP 8.5 with Symfony 6.4/7.4
+- Add optional OpenConext Private Key Agent support (`surfnet_saml.private_key_agent`, `use_private_key_agent`) for
+  AuthnRequest, metadata and hosted IdP signing and for encrypted-assertion decryption, without local key fallback
+- Add `SAML2\Response\ResponseProcessor`, which replaces saml2's `Response\Processor`: verifies signatures with the
+  algorithm blacklist, continues with the verified element and decrypts assertions with local or agent keys
+- Add `SAML2\Response\AssertionValues` for the values of the removed flat saml2 assertion accessors
+- Add `Signing\Signers` to select the signer of a hosted entity
+- Fix the saml2 container's algorithm blacklist, whose nested default never matched. RSA-SHA1, RSA-PSS-SHA1,
+  HMAC-SHA1, RSA v1.5 key transport and 3DES content encryption are now rejected
+- Initialise the saml2 container for console commands too, when Symfony Console is installed
+- `BridgeContainer::setBlacklistedAlgorithms()` applies the list to signature and encryption algorithms, which saml2
+  rc6 keeps apart
+- Reject HTTP-Redirect AuthnRequests that inflate to more than 100 KiB (`BridgeContainer::INFLATE_SIZE_LIMIT`)
+- `PostBinding::receiveSignedAuthnRequestFrom()` returns the signed request instead of a second, unverified parse
+- `GsspUserAttributesChunk::getAttributeValue()` no longer builds an XPath query from the attribute name
+- `ci/qa/phplint` lints again; the PHPUnit runner no longer needs a host application
+- Remove the `composer audit` ignores for saml2 4.x advisories
+
+Backward compatibility breaks: see [UPGRADING.md](UPGRADING.md). In short: saml2 7 types throughout the public API,
+`PublicKey` instead of `XMLSecurityKey` for verification, `Dom\*` instead of `DOM*` in `Signable` and `Metadata`,
+a new `PostBinding` constructor argument, exactly one assertion and one `EncryptedKey` per Response, no encrypted
+NameIDs, `Entity\IdentityProvider` no longer extending saml2's configuration class and HTTP 400 for invalid
+AuthnRequests over POST and Redirect.
+
 # Unreleased
 - Apply Rector PHP 8.5 cleanup (constructor property promotion, first-class callables, `readonly`)
 - Update composer dependencies for PHP 8.5: pin `simplesamlphp/saml2` to `~4.19.0`, bump `rector/rector` to `^2.4`
