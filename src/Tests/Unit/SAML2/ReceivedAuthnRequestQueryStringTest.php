@@ -31,6 +31,7 @@ use stdClass;
 use Surfnet\SamlBundle\Http\Exception\InvalidReceivedAuthnRequestQueryStringException;
 use Surfnet\SamlBundle\Http\Exception\InvalidRequestException;
 use Surfnet\SamlBundle\Http\ReceivedAuthnRequestQueryString;
+use Surfnet\SamlBundle\SAML2\BridgeContainer;
 
 class ReceivedAuthnRequestQueryStringTest extends TestCase
 {
@@ -269,6 +270,20 @@ AUTHNREQUEST_NO_SUBJECT;
         $rawQuery = ReceivedAuthnRequestQueryString::PARAMETER_REQUEST . '=' . $notGzippedRequest;
 
         $query = ReceivedAuthnRequestQueryString::parse($rawQuery);
+        $query->getDecodedSamlRequest();
+    }
+
+    #[Test]
+    #[Group('AuthnRequest')]
+    public function a_saml_request_that_inflates_beyond_the_size_limit_is_rejected(): void
+    {
+        $this->expectException('\\' . InvalidRequestException::class);
+        $this->expectExceptionMessage('Failed inflating SAML Request');
+
+        // About a hundred bytes on the wire that inflate to just over the limit.
+        $bomb = urlencode(base64_encode(gzdeflate(str_repeat('A', BridgeContainer::INFLATE_SIZE_LIMIT + 1))));
+
+        $query = ReceivedAuthnRequestQueryString::parse(ReceivedAuthnRequestQueryString::PARAMETER_REQUEST . '=' . $bomb);
         $query->getDecodedSamlRequest();
     }
 

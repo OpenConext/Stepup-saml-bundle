@@ -83,7 +83,7 @@ final class DomElementSigner
 
     public function getBlacklistedAlgorithms(): ?array
     {
-        return ContainerSingleton::getInstance()->getBlacklistedEncryptionAlgorithms();
+        return ContainerSingleton::getInstance()->getBlacklistedSignatureAlgorithms();
     }
 
     protected function getOriginalXML(): Element

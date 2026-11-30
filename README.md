@@ -19,7 +19,7 @@ How to install with Symfony 6.4 or 7.4
  
 1. Require the bundle. Version 8 requires PHP 8.5 and the saml2 7 release candidate, see [UPGRADING.md](UPGRADING.md):
    ```sh
-   composer require simplesamlphp/saml2:^7.0.0-rc4 surfnet/stepup-saml-bundle:^8.0
+   composer require simplesamlphp/saml2:^7.0.0-rc6 surfnet/stepup-saml-bundle:^8.0
    ```
 2. Enable the bundle in `config/bundles.php` add to the return statement: `Surfnet\SamlBundle\SurfnetSamlBundle::class => ['all' => true],`
 3. Specify the bundle configuration in `config/packages/surfnet_saml.yaml`, consult the configuration section below for available options.

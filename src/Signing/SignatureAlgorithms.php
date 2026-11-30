@@ -60,7 +60,7 @@ final class SignatureAlgorithms
     public static function factory(): SignatureAlgorithmFactory
     {
         return new SignatureAlgorithmFactory(
-            ContainerSingleton::getInstance()->getBlacklistedEncryptionAlgorithms()
+            ContainerSingleton::getInstance()->getBlacklistedSignatureAlgorithms()
                 ?? SignatureAlgorithmFactory::DEFAULT_BLACKLIST
         );
     }

@@ -33,6 +33,7 @@ use Surfnet\SamlBundle\Entity\ServiceProvider;
 use Surfnet\SamlBundle\Http\Exception\InvalidRequestException;
 use Surfnet\SamlBundle\SAML2\AuthnRequest;
 use Surfnet\SamlBundle\SAML2\AuthnRequestFactory;
+use Surfnet\SamlBundle\SAML2\BridgeContainer;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -75,6 +76,18 @@ class AuthnRequestFactoryTest extends TestCase
             'REQUEST_URI' => sprintf('https://test.example?%s=%s', AuthnRequest::PARAMETER_REQUEST, $nonDeflated),
         ];
         $request = new Request($queryParams, [], [], [], [], $serverParams);
+
+        AuthnRequestFactory::createFromHttpRequest($request);
+    }
+
+    #[Test]
+    #[Group('saml2')]
+    public function an_exception_is_thrown_when_a_request_inflates_beyond_the_size_limit(): void
+    {
+        $this->expectExceptionMessage("Failed inflating the request;");
+        $this->expectException(InvalidRequestException::class);
+        $bomb = base64_encode(gzdeflate(str_repeat('A', BridgeContainer::INFLATE_SIZE_LIMIT + 1)));
+        $request = new Request([AuthnRequest::PARAMETER_REQUEST => $bomb]);
 
         AuthnRequestFactory::createFromHttpRequest($request);
     }

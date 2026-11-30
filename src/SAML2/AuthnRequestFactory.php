@@ -85,7 +85,7 @@ class AuthnRequestFactory
             $errorMessage = $message;
             return true;
         });
-        $samlRequest = gzinflate($samlRequest);
+        $samlRequest = gzinflate($samlRequest, BridgeContainer::INFLATE_SIZE_LIMIT);
         restore_error_handler();
 
         if ($samlRequest === false) {
@@ -93,6 +93,14 @@ class AuthnRequestFactory
                 'Failed inflating the request; error "%d": "%s"',
                 $errorNo,
                 $errorMessage
+            ));
+        }
+
+        // gzinflate()'s max_length is only approximate, so enforce the exact limit here.
+        if (strlen($samlRequest) > BridgeContainer::INFLATE_SIZE_LIMIT) {
+            throw new InvalidRequestException(sprintf(
+                'Failed inflating the request; it exceeds %d bytes',
+                BridgeContainer::INFLATE_SIZE_LIMIT
             ));
         }
 

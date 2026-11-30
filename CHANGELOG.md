@@ -15,7 +15,8 @@
   agent signing failures; remove raw SAML and attribute logging
 - Require RSA-SHA256 for agent signing identities; bearer tokens never appear in validation errors
 - Reject non-RSA XML signature methods
-- Migrate to `simplesamlphp/saml2` 7 (`^7.0.0-rc4`) and `simplesamlphp/xml-security` 3.1; remove `robrichards/xmlseclibs`
+- Migrate to `simplesamlphp/saml2` 7 (`^7.0.0-rc6`) and `simplesamlphp/xml-security` 3.1 (`~3.1.1`); remove
+  `robrichards/xmlseclibs`
 - Require PHP 8.5; CI matrix is PHP 8.5 with Symfony 6.4/7.4
 - Add optional OpenConext Private Key Agent support (`surfnet_saml.private_key_agent`, `use_private_key_agent`) for
   AuthnRequest, metadata and hosted IdP signing and for encrypted-assertion decryption, without local key fallback
@@ -26,6 +27,9 @@
 - Fix the saml2 container's algorithm blacklist, whose nested default never matched. RSA-SHA1, RSA-PSS-SHA1,
   HMAC-SHA1, RSA v1.5 key transport and 3DES content encryption are now rejected
 - Initialise the saml2 container for console commands too, when Symfony Console is installed
+- `BridgeContainer::setBlacklistedAlgorithms()` applies the list to signature and encryption algorithms, which saml2
+  rc6 keeps apart
+- Reject HTTP-Redirect AuthnRequests that inflate to more than 100 KiB (`BridgeContainer::INFLATE_SIZE_LIMIT`)
 - `PostBinding::receiveSignedAuthnRequestFrom()` returns the signed request instead of a second, unverified parse
 - `GsspUserAttributesChunk::getAttributeValue()` no longer builds an XPath query from the attribute name
 - `ci/qa/phplint` lints again; the PHPUnit runner no longer needs a host application

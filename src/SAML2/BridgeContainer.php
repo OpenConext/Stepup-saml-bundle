@@ -25,9 +25,6 @@ use DOMElement;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SimpleSAML\SAML2\Compat\AbstractContainer;
-use SimpleSAML\XMLSecurity\Alg\Encryption\EncryptionAlgorithmFactory;
-use SimpleSAML\XMLSecurity\Alg\KeyTransport\KeyTransportAlgorithmFactory;
-use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
 use Surfnet\SamlBundle\Exception\InvalidArgumentException;
 
 /**
@@ -36,33 +33,45 @@ use Surfnet\SamlBundle\Exception\InvalidArgumentException;
  */
 class BridgeContainer extends AbstractContainer
 {
+    /**
+     * Upper bound, in bytes, for inflating a deflated SAML message (HTTP-Redirect binding).
+     * Real AuthnRequests are a few KiB; anything larger is treated as a decompression bomb.
+     */
+    final public const INFLATE_SIZE_LIMIT = 100 * 1024;
+
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly ClockInterface $clock,
     ) {
-        // The parent default nests the factory lists, which the factories' flat in_array check never matches.
-        $this->blacklistedEncryptionAlgorithms = array_values(array_unique(array_merge(
-            EncryptionAlgorithmFactory::DEFAULT_BLACKLIST,
-            KeyTransportAlgorithmFactory::DEFAULT_BLACKLIST,
-            SignatureAlgorithmFactory::DEFAULT_BLACKLIST,
-        )));
     }
 
     /**
+     * Forbids the given algorithms for both signature and encryption operations.
+     *
      * @param array<mixed>|null $algos Algorithm URIs to forbid, or null to use each factory's own default.
      */
     public function setBlacklistedAlgorithms(?array $algos): void
     {
-        if ($algos !== null) {
-            foreach ($algos as $algo) {
-                if (!is_string($algo)) {
-                    throw new InvalidArgumentException('Blacklisted algorithms must be a flat list of algorithm URIs.');
-                }
-            }
-            $algos = array_values($algos);
+        if ($algos === null) {
+            $this->blacklistedEncryptionAlgorithms = null;
+            $this->blacklistedSignatureAlgorithms = null;
+            return;
         }
 
+        foreach ($algos as $algo) {
+            if (!is_string($algo)) {
+                throw new InvalidArgumentException('Blacklisted algorithms must be a flat list of algorithm URIs.');
+            }
+        }
+        $algos = array_values($algos);
+
         $this->blacklistedEncryptionAlgorithms = $algos;
+        $this->blacklistedSignatureAlgorithms = $algos;
+    }
+
+    public function getInflateSizeLimit(): int
+    {
+        return self::INFLATE_SIZE_LIMIT;
     }
 
     public function getClock(): ClockInterface

@@ -7,17 +7,18 @@ Agent. Without the `private_key_agent` configuration, the bundle keeps using loc
 ## Requirements
 
 - PHP 8.5 and Symfony 6.4 or 7.4.
-- `simplesamlphp/saml2` `^7.0.0-rc4`, which is only available as a release candidate. Composer ignores stability
+- `simplesamlphp/saml2` `^7.0.0-rc6`, which is only available as a release candidate. Composer ignores stability
   flags of dependencies, so an application with `minimum-stability: stable` must allow it in its own `composer.json`:
 
   ```json
   "require": {
-      "simplesamlphp/saml2": "^7.0.0-rc4",
+      "simplesamlphp/saml2": "^7.0.0-rc6",
       "surfnet/stepup-saml-bundle": "^8.0"
   }
   ```
 
-  This release is tested with `7.0.0-rc4`; later release candidates may change APIs the bundle relies on.
+  This release is tested with `7.0.0-rc6` and `simplesamlphp/xml-security` `3.1.1`; later release candidates may
+  change APIs the bundle relies on. xml-security is held below 3.2 because saml2 rc6 cannot encrypt with it.
 - New dependencies: `simplesamlphp/xml-security`, `simplesamlphp/xml-common`, `psr/clock`, `symfony/clock`,
   `symfony/http-client` and `nyholm/psr7`. Remove `robrichards/xmlseclibs` unless you use it yourself.
 - A `Psr\Clock\ClockInterface` service must exist; with `symfony/clock` installed, FrameworkBundle provides it.
@@ -114,10 +115,12 @@ for applications that do not enable them.
 - The agent algorithms are registered process-wide when the kernel boots; differently configured kernels in one
   process must not perform agent operations concurrently.
 
-## Known limitations of saml2 7.0.0-rc4 and xml-security 3.1.0
+## Known limitations of saml2 7.0.0-rc6 and xml-security 3.1.1
 
-- Attribute values with `xsi:type` `xs:nonNegativeInteger`, `xs:nonPositiveInteger`, `xs:positiveInteger` or
-  `xs:normalizedString` cause a PHP `Error` in saml2 rc4, so such a Response cannot be processed.
+- saml2 rc6 cannot encrypt with xml-security 3.2: its `EncryptableElementTrait` reads a session key length that
+  xml-security 3.2 removed. The bundle requires `~3.1.1` until a saml2 release contains the fix.
+- HTTP-Redirect AuthnRequests that inflate to more than 100 KiB are rejected. saml2's own bindings use the same limit
+  through `BridgeContainer::getInflateSizeLimit()`.
 - An encrypted assertion must carry exactly one `EncryptedKey`, inside the `KeyInfo` of its `EncryptedData`.
   Multi-recipient encryption and the `RetrievalMethod` layout, which 7.x decrypted, are rejected.
 - `xmlenc11#rsa-oaep` without explicit `DigestMethod`/`MGF` parameters cannot be decrypted through the agent,
