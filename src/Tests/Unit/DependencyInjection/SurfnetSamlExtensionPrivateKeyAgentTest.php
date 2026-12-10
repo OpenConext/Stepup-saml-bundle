@@ -94,6 +94,50 @@ class SurfnetSamlExtensionPrivateKeyAgentTest extends TestCase
     }
 
     #[Test]
+    public function the_first_configuration_takes_precedence_for_agent_enablement_and_hosted_identities(): void
+    {
+        $container = $this->load([
+            $this->hosted(useAgent: true) + ['private_key_agent' => $this->agent()],
+            $this->hosted(useAgent: false) + ['private_key_agent' => ['enabled' => false]],
+        ]);
+
+        self::assertTrue($container->hasDefinition('surfnet_saml.private_key_agent.algorithm_registrar'));
+        self::assertSame(
+            ['surfnet_saml.hosted.service_provider' => self::CERTIFICATE],
+            $container->getDefinition('surfnet_saml.private_key_agent.key_map')->getArgument(1)
+        );
+    }
+
+    #[Test]
+    public function metadata_can_use_the_agent_without_specifying_a_private_key(): void
+    {
+        $config = $this->hosted() + ['private_key_agent' => $this->agent()];
+        $config['hosted']['metadata'] = [
+            'entity_id_route' => 'metadata',
+            'public_key' => self::CERTIFICATE,
+            'use_private_key_agent' => true,
+        ];
+
+        // Reading an undefined key also yields null, so the property assertion alone would miss the warning.
+        set_error_handler(static function (int $severity, string $message): never {
+            self::fail($message);
+        }, E_WARNING);
+        try {
+            $container = $this->load([$config]);
+        } finally {
+            restore_error_handler();
+        }
+
+        $metadata = $container->getDefinition('surfnet_saml.configuration.metadata')->getProperties();
+        self::assertTrue($metadata['usePrivateKeyAgent']);
+        self::assertNull($metadata['privateKey']);
+        self::assertSame(
+            ['surfnet_saml.hosted.metadata' => self::CERTIFICATE],
+            $container->getDefinition('surfnet_saml.private_key_agent.key_map')->getArgument(1)
+        );
+    }
+
+    #[Test]
     public function decryption_and_the_validate_command_follow_agent_enablement(): void
     {
         $local = $this->load([$this->hosted()]);
