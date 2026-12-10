@@ -18,6 +18,7 @@
 
 namespace Surfnet\SamlBundle\DependencyInjection;
 
+use Symfony\Component\Config\Definition\Builder\BooleanNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
@@ -46,6 +47,10 @@ class Configuration implements ConfigurationInterface
 
         $this->addHostedSection($rootNode);
         $this->addRemoteSection($rootNode);
+        $rootNode
+            ->children()
+                ->append((new PrivateKeyAgentConfiguration())->getConfigTreeBuilder()->getRootNode())
+            ->end();
 
         return $treeBuilder;
     }
@@ -83,6 +88,7 @@ class Configuration implements ConfigurationInterface
                                 ->defaultNull()
                                 ->info('The absolute path to the private key used to sign AuthnRequests')
                             ->end()
+                            ->append($this->usePrivateKeyAgentNode())
                         ->end()
                     ->end()
                     ->arrayNode('identity_provider')
@@ -114,6 +120,7 @@ class Configuration implements ConfigurationInterface
                                 ->defaultNull()
                                 ->info('The absolute path to the private key used to sign Responses to AuthRequests with')
                             ->end()
+                            ->append($this->usePrivateKeyAgentNode())
                         ->end()
                     ->end()
                     ->arrayNode('metadata')
@@ -130,9 +137,25 @@ class Configuration implements ConfigurationInterface
                             ->defaultNull()
                             ->info('The absolute path to the private key used to sign the metadata')
                         ->end()
+                        ->append($this->usePrivateKeyAgentNode())
                     ->end()
                 ->end()
             ->end();
+    }
+
+    /**
+     * The same flag for each hosted entity; append() attaches it to its parent.
+     *
+     * @return BooleanNodeDefinition<null>
+     */
+    private function usePrivateKeyAgentNode(): BooleanNodeDefinition
+    {
+        return (new BooleanNodeDefinition('use_private_key_agent'))
+            ->defaultFalse()
+            ->info(
+                'Sign through the Private Key Agent using the key matching public_key.'
+                . ' When false, sign locally using private_key.'
+            );
     }
 
     private function addRemoteSection(NodeDefinition $rootNode): void
