@@ -33,6 +33,8 @@ final readonly class ProcessedResponse
     public function __construct(
         private ?Response $verifiedResponse,
         private Assertion $assertion,
+        private ?string $responseSignatureAlgorithm = null,
+        private ?string $assertionSignatureAlgorithm = null,
     ) {
     }
 
@@ -47,5 +49,21 @@ final readonly class ProcessedResponse
     public function getAssertion(): Assertion
     {
         return $this->assertion;
+    }
+
+    /**
+     * The algorithm of the verified Response signature, or null when the Response was not signed.
+     */
+    public function getResponseSignatureAlgorithm(): ?string
+    {
+        return $this->responseSignatureAlgorithm;
+    }
+
+    /**
+     * The algorithm of the verified Assertion signature, or null when the Assertion was not signed itself.
+     */
+    public function getAssertionSignatureAlgorithm(): ?string
+    {
+        return $this->assertionSignatureAlgorithm;
     }
 }

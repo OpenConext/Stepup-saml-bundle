@@ -30,6 +30,8 @@ How to install with Symfony 6.4 or 7.4
 ```yaml
 surfnet_saml:
     enable_authentication: false
+    # Optional: reject more signature algorithms on received messages; signing is not affected
+    # forbidden_signature_algorithms: ['http://www.w3.org/2001/04/xmldsig-more#rsa-sha256']
     hosted:
         attribute_dictionary:
             ignore_unknown_attributes: false

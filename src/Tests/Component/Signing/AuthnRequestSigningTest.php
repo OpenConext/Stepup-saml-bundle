@@ -40,6 +40,7 @@ use Surfnet\SamlBundle\SAML2\AuthnRequest;
 use Surfnet\SamlBundle\SAML2\BridgeContainer;
 use Surfnet\SamlBundle\Signing\SignatureAlgorithms;
 use Surfnet\SamlBundle\Signing\SignatureVerifier;
+use Surfnet\SamlBundle\Signing\Signers;
 use Symfony\Component\Clock\MockClock;
 
 class AuthnRequestSigningTest extends TestCase
@@ -291,6 +292,19 @@ AUTHNREQUEST_NO_SUBJECT;
         ));
         $this->expectException(UnsupportedAlgorithmException::class);
         $verifier->isRequestSignedWith($query, $certificate);
+    }
+
+    #[Test]
+    public function an_algorithm_forbidden_for_verification_is_rejected_on_redirect_but_still_signs(): void
+    {
+        ContainerSingleton::setContainer(new BridgeContainer(new NullLogger(), new MockClock(), [C::SIG_RSA_SHA384]));
+        $verifier = new SignatureVerifier(new KeyLoader(), new NullLogger());
+        $query = $this->signedQueryString(C::SIG_RSA_SHA384);
+
+        $this->assertTrue(Signers::supports(C::SIG_RSA_SHA384));
+        $this->assertFalse($verifier->verifySignatureAlgorithmSupported($query));
+        $this->expectException(UnsupportedAlgorithmException::class);
+        $verifier->isRequestSignedWith($query, X509::createFromCertificateData($this->getPublicKey()));
     }
 
     #[Test]

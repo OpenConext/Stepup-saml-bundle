@@ -341,6 +341,34 @@ class SurfnetSamlExtensionPrivateKeyAgentTest extends TestCase
         $this->load([$config]);
     }
 
+    #[Test]
+    public function forbidden_signature_algorithms_of_all_configurations_reach_the_saml2_container(): void
+    {
+        $algorithms = fn (array ...$extra): array => $this
+            ->load(array_map(fn (array $config): array => $this->hosted() + $config, $extra))
+            ->getDefinition('surfnet_saml.saml2.bridge_container')
+            ->getArgument(2);
+
+        self::assertSame([], $algorithms([]));
+        self::assertSame([], $algorithms(['forbidden_signature_algorithms' => null]));
+        self::assertEqualsCanonicalizing(
+            [C::SIG_RSA_SHA256, C::SIG_RSA_SHA384],
+            $algorithms(
+                ['forbidden_signature_algorithms' => [C::SIG_RSA_SHA256]],
+                ['forbidden_signature_algorithms' => [C::SIG_RSA_SHA384, C::SIG_RSA_SHA256]]
+            )
+        );
+    }
+
+    #[Test]
+    public function a_malformed_list_of_forbidden_signature_algorithms_is_rejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('forbidden_signature_algorithms must be a list');
+
+        $this->load([$this->hosted() + ['forbidden_signature_algorithms' => [[C::SIG_RSA_SHA256]]]]);
+    }
+
     /**
      * @param list<array<string, mixed>> $configs
      */

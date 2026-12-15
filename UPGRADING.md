@@ -60,10 +60,15 @@ Use `Surfnet\SamlBundle\SAML2\Response\AssertionValues` for the values the 7.x a
   `Processor`. `ResponseProcessor::process()` takes the destination as a string and returns the assertion.
 - `ResponseProcessor::processResponse()` returns a `ProcessedResponse` with the same assertion and, when the Response
   was signed, the verified Response envelope (`null` otherwise). Read envelope fields from that verified copy, never
-  from the Response you passed in.
+  from the Response you passed in. It also returns the algorithms of both signatures, for example for logging.
+- `ResponseProcessor::verifyResponseSignature()` verifies a signed error Response, which the other methods reject. It
+  checks the signature only: check the destination, issuer and `InResponseTo` on the Response it returns.
 - Either the Response or the Assertion must be signed by the IdP (`UnsignedResponseException` otherwise).
 - RSA-SHA1, RSA-PSS-SHA1, HMAC-SHA1, RSA v1.5 key transport and 3DES are rejected. To accept one of them for a
   legacy IdP, pass your own list to `BridgeContainer::setBlacklistedAlgorithms()`.
+- To reject more algorithms on received messages, list them in `surfnet_saml.forbidden_signature_algorithms`. Signing
+  is not affected. A rejected Response or Assertion algorithm throws `UnsupportedSignatureAlgorithmException`, which
+  extends saml2's `InvalidSignatureException` and has `getAlgorithm()`.
 - A Response must carry exactly one assertion. Encrypted NameIDs and shared-key decryption are not supported.
 - InResponseTo values must be NCNames, and the subject confirmation InResponseTo must match the Response's.
 - `PostBinding` does not compare InResponseTo with the request you sent. `SamlAuthenticator` does; custom ACS code

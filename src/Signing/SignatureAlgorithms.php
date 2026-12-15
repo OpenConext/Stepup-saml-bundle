@@ -26,6 +26,7 @@ use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
 use SimpleSAML\XMLSecurity\Key\PublicKey;
+use Surfnet\SamlBundle\SAML2\BridgeContainer;
 
 /**
  * @internal
@@ -56,7 +57,7 @@ final class SignatureAlgorithms
      */
     public static function supportsRedirectVerification(string $algorithm): bool
     {
-        return self::isAllowedRsaSha2($algorithm);
+        return self::isAllowedRsaSha2($algorithm) && !self::isForbiddenForVerification($algorithm);
     }
 
     public static function forRedirectVerification(string $algorithm, PublicKey $key): SignatureAlgorithmInterface
@@ -70,10 +71,23 @@ final class SignatureAlgorithms
         return self::forVerification($algorithm, $key);
     }
 
+    /**
+     * Whether XML signatures with the algorithm can be accepted; it matches forVerification() exactly.
+     */
+    public static function supportsVerification(string $algorithm): bool
+    {
+        return in_array($algorithm, RSA::getSupportedAlgorithms(), true)
+            && !in_array($algorithm, self::blacklist(), true)
+            && !self::isForbiddenForVerification($algorithm);
+    }
+
     public static function forVerification(string $algorithm, PublicKey $key): SignatureAlgorithmInterface
     {
         if (!in_array($algorithm, RSA::getSupportedAlgorithms(), true)) {
             throw new UnsupportedAlgorithmException(sprintf('Unsupported RSA signature algorithm "%s"', $algorithm));
+        }
+        if (self::isForbiddenForVerification($algorithm)) {
+            throw new UnsupportedAlgorithmException(sprintf('Forbidden signature algorithm "%s"', $algorithm));
         }
 
         return self::factory()->getAlgorithm($algorithm, $key);
@@ -90,6 +104,14 @@ final class SignatureAlgorithms
     private static function isAllowedRsaSha2(string $algorithm): bool
     {
         return in_array($algorithm, self::RSA_SHA2, true) && !in_array($algorithm, self::blacklist(), true);
+    }
+
+    private static function isForbiddenForVerification(string $algorithm): bool
+    {
+        $container = ContainerSingleton::getInstance();
+
+        return $container instanceof BridgeContainer
+            && in_array($algorithm, $container->getForbiddenVerificationAlgorithms(), true);
     }
 
     /**

@@ -24,7 +24,12 @@
 - Add `SAML2\Response\ResponseProcessor`, which replaces saml2's `Response\Processor`: verifies signatures with the
   algorithm blacklist, continues with the verified element and decrypts assertions with local or agent keys
 - Add `ResponseProcessor::processResponse()`, which returns the validated assertion together with the verified
-  Response envelope (`null` when the Response is unsigned) as `SAML2\Response\ProcessedResponse`
+  Response envelope (`null` when the Response is unsigned) and the algorithms of both signatures as
+  `SAML2\Response\ProcessedResponse`
+- Add `ResponseProcessor::verifyResponseSignature()` to verify a signed error Response
+- Add `surfnet_saml.forbidden_signature_algorithms` to reject more signature algorithms on received messages. Rejected
+  Response and Assertion algorithms throw `Exception\UnsupportedSignatureAlgorithmException`, an
+  `InvalidSignatureException` that names the algorithm
 - Redact Private Key Agent failures: the exception that reaches the application has no previous exception and no stack
   frames of the agent client. Unexpected failures become an `Exception\PrivateKeyAgentException` without their message
 - Add `SAML2\Response\AssertionValues` for the values of the removed flat saml2 assertion accessors
