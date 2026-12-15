@@ -43,6 +43,7 @@ use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\AgentUnavailableException;
 use SimpleSAML\XMLSecurity\Exception\AuthenticationException;
 use SimpleSAML\XMLSecurity\Exception\AuthorizationException;
+use SimpleSAML\XMLSecurity\Exception\InvalidRequestException;
 use SimpleSAML\XMLSecurity\Exception\UnknownKeyException;
 use SimpleSAML\XMLSecurity\Key\PrivateKey;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
@@ -455,6 +456,8 @@ class ResponseProcessorTest extends TestCase
             $this->fail('An assertion for another key must be rejected.');
         } catch (InvalidAssertionException $exception) {
             $this->assertSame('The assertion could not be decrypted with any agent key', $exception->getMessage());
+            $this->assertInstanceOf(InvalidRequestException::class, $exception->getPrevious());
+            $this->assertNull($exception->getPrevious()->getPrevious());
         }
 
         $this->assertCount(2, $agent->requests);

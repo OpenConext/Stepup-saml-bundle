@@ -123,6 +123,9 @@ for applications that do not enable them.
   `bin/console surfnet:saml:validate-private-key-agent` during deployment once they are mounted.
 - Agent failures throw `SimpleSAML\XMLSecurity\Exception\PrivateKeyAgentExceptionInterface` exceptions, which the
   bundle does not map. Catch them where you translate errors for users. There are no retries or circuit breaker.
+- These exceptions are redacted, so they are safe to log: they have no previous exception or agent client stack frames.
+  Unexpected failures, for example from your own token provider, become a `PrivateKeyAgentException` that names only
+  the original class.
 - The agent algorithms are registered process-wide when the kernel boots; differently configured kernels in one
   process must not perform agent operations concurrently.
 

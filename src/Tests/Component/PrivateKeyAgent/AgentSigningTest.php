@@ -121,6 +121,10 @@ class AgentSigningTest extends TestCase
             self::fail('An unavailable agent must fail the signature.');
         } catch (AgentUnavailableException $exception) {
             self::assertStringNotContainsString(FakePrivateKeyAgent::TOKEN, (string) $exception);
+            self::assertSame([], array_filter(
+                array_column($exception->getTrace(), 'class'),
+                static fn (string $class): bool => str_contains($class, 'PrivateKeyAgentHttpClient')
+            ));
         }
 
         self::assertSame(['/v1/sign/sp-signing'], $this->agent->requests);

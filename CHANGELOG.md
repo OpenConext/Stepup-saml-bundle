@@ -25,6 +25,8 @@
   algorithm blacklist, continues with the verified element and decrypts assertions with local or agent keys
 - Add `ResponseProcessor::processResponse()`, which returns the validated assertion together with the verified
   Response envelope (`null` when the Response is unsigned) as `SAML2\Response\ProcessedResponse`
+- Redact Private Key Agent failures: the exception that reaches the application has no previous exception and no stack
+  frames of the agent client. Unexpected failures become an `Exception\PrivateKeyAgentException` without their message
 - Add `SAML2\Response\AssertionValues` for the values of the removed flat saml2 assertion accessors
 - Add `AuthnRequest::buildUnsignedRequestQuery()` and `RedirectBinding::createUnsignedResponseFor()` for explicitly
   unsigned HTTP-Redirect AuthnRequests of requests created without a signer

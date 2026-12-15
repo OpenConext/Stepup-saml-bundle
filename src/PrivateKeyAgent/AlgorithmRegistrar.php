@@ -37,6 +37,8 @@ use SimpleSAML\XMLSecurity\Key\KeyInterface;
  *
  * The wrappers send operations with an X509Certificate key to the agent and keep local keys on OpenSSL, so
  * the routing follows from the key type and never from a failed agent call. The registration is process-wide.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 final class AlgorithmRegistrar
 {
@@ -68,7 +70,7 @@ final class AlgorithmRegistrar
                 static fn (KeyInterface $key, string $algId): SignatureAlgorithmInterface =>
                     $key instanceof AsymmetricKey
                         ? new LocalSignature($key, $algId)
-                        : new PrivateKeyAgentSignature($key, $algId, $signatureBackend()),
+                        : new PrivateKeyAgentSignature($key, $algId, new RedactingSignatureBackend($signatureBackend())),
             );
         }
 
@@ -79,7 +81,7 @@ final class AlgorithmRegistrar
                 static fn (KeyInterface $key, string $algId): EncryptionAlgorithmInterface =>
                     $key instanceof AsymmetricKey
                         ? new LocalKeyTransport($key, $algId)
-                        : new PrivateKeyAgentKeyTransport($key, $algId, $encryptionBackend()),
+                        : new PrivateKeyAgentKeyTransport($key, $algId, new RedactingEncryptionBackend($encryptionBackend())),
             );
         }
     }
