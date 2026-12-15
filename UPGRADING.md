@@ -58,9 +58,17 @@ Use `Surfnet\SamlBundle\SAML2\Response\AssertionValues` for the values the 7.x a
 
 - If you construct `PostBinding` yourself, inject `surfnet_saml.saml2.response_processor` instead of saml2's
   `Processor`. `ResponseProcessor::process()` takes the destination as a string and returns the assertion.
+- `ResponseProcessor::processResponse()` returns a `ProcessedResponse` with the same assertion and, when the Response
+  was signed, the verified Response envelope (`null` otherwise). Read envelope fields from that verified copy, never
+  from the Response you passed in. It also returns the algorithms of both signatures, for example for logging.
+- `ResponseProcessor::verifyResponseSignature()` verifies a signed error Response, which the other methods reject. It
+  checks the signature only: check the destination, issuer and `InResponseTo` on the Response it returns.
 - Either the Response or the Assertion must be signed by the IdP (`UnsignedResponseException` otherwise).
 - RSA-SHA1, RSA-PSS-SHA1, HMAC-SHA1, RSA v1.5 key transport and 3DES are rejected. To accept one of them for a
   legacy IdP, pass your own list to `BridgeContainer::setBlacklistedAlgorithms()`.
+- To reject more algorithms on received messages, list them in `surfnet_saml.forbidden_signature_algorithms`. Signing
+  is not affected. A rejected Response or Assertion algorithm throws `UnsupportedSignatureAlgorithmException`, which
+  extends saml2's `InvalidSignatureException` and has `getAlgorithm()`.
 - A Response must carry exactly one assertion. Encrypted NameIDs and shared-key decryption are not supported.
 - InResponseTo values must be NCNames, and the subject confirmation InResponseTo must match the Response's.
 - `PostBinding` does not compare InResponseTo with the request you sent. `SamlAuthenticator` does; custom ACS code
@@ -72,13 +80,18 @@ Use `Surfnet\SamlBundle\SAML2\Response\AssertionValues` for the values the 7.x a
 
 - `AuthnRequest::createNew(SAML2AuthnRequest $request, ?SignatureAlgorithmInterface $signer = null, ?string $relayState = null)`
   takes the signer and relay state, which saml2 7 messages no longer carry.
+- `buildRequestQuery()` and `RedirectBinding::createResponseFor()` always sign and require that signer. To send a
+  request unsigned, create it without a signer and use `buildUnsignedRequestQuery()` or
+  `RedirectBinding::createUnsignedResponseFor()`; they emit only `SAMLRequest` and `RelayState` and refuse a request
+  created with a signer, so a signing failure cannot fall back to an unsigned request.
 - The `verify()` methods of `SignatureVerifiable`, `ReceivedAuthnRequestQueryString` and `ReceivedAuthnRequestPost`
   take a `SimpleSAML\XMLSecurity\Key\PublicKey`.
 - `ReceivedAuthnRequest::verify()` no longer changes the request; `verifiedWith()` returns the verified copy, or
   `null` when unsigned. After `ReceivedAuthnRequestPost::verify()`, call `getAuthnRequest()` again; earlier
   references remain unverified. `PostBinding::receiveSignedAuthnRequestFrom()` already returns the verified request.
-- HTTP-Redirect signatures accept RSA-SHA256 only. HTTP-POST signatures accept RSA-SHA256/384/512, trying the
-  configured SP certificates in order to support rollover.
+- HTTP-Redirect signatures accept RSA-SHA256/384/512 unless blacklisted; `SignatureVerifier::verifySignatureAlgorithmSupported()`
+  and verification apply the same rule. HTTP-POST signatures accept RSA-SHA256/384/512, trying the configured SP
+  certificates in order to support rollover.
 - Deprecated `AuthnRequest::createSigned()` rebuilds the signed query; migrate to
   `ReceivedAuthnRequestQueryString::parse()` and `RedirectBinding`, which preserve the signed bytes.
 - Saml2 7 rejects `NameIDPolicy` with the transient format and `AllowCreate="true"`. Redirect requests are
@@ -102,6 +115,9 @@ Use `Surfnet\SamlBundle\SAML2\Response\AssertionValues` for the values the 7.x a
 - Signed metadata gets a generated `ID` on its root element when the template has none.
 - Applications with a hosted IdP should sign their responses with `Surfnet\SamlBundle\Signing\Signers::forHostedEntity()`,
   so that agent identities sign through the agent.
+- Every `Signers` entry point signs with RSA-SHA256 unless you pass RSA-SHA384 or RSA-SHA512 as the optional last
+  argument. Other or blacklisted algorithms throw `UnsupportedAlgorithmException` and are never replaced; check them
+  in advance with `Signers::supports()`. Agent identities need the algorithm in `algorithms.signature`.
 
 ## Private Key Agent (optional)
 
@@ -112,6 +128,9 @@ for applications that do not enable them.
   `bin/console surfnet:saml:validate-private-key-agent` during deployment once they are mounted.
 - Agent failures throw `SimpleSAML\XMLSecurity\Exception\PrivateKeyAgentExceptionInterface` exceptions, which the
   bundle does not map. Catch them where you translate errors for users. There are no retries or circuit breaker.
+- These exceptions are redacted, so they are safe to log: they have no previous exception or agent client stack frames.
+  Unexpected failures, for example from your own token provider, become a `PrivateKeyAgentException` that names only
+  the original class.
 - The agent algorithms are registered process-wide when the kernel boots; differently configured kernels in one
   process must not perform agent operations concurrently.
 

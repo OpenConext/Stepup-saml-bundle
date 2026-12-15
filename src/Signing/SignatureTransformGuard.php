@@ -44,7 +44,7 @@ final class SignatureTransformGuard
      * The only Transform algorithms simplesamlphp/saml2's response/assertion signature
      * verification legitimately needs to process. Anything else is rejected outright.
      */
-    private const ALLOWED_TRANSFORM_ALGORITHMS = [
+    private const array ALLOWED_TRANSFORM_ALGORITHMS = [
         'http://www.w3.org/2000/09/xmldsig#enveloped-signature',
         'http://www.w3.org/2001/10/xml-exc-c14n#',
         'http://www.w3.org/2001/10/xml-exc-c14n#WithComments',

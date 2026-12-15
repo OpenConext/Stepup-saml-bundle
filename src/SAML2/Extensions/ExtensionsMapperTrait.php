@@ -63,9 +63,7 @@ trait ExtensionsMapperTrait
 
     public function getExtensions(): Extensions
     {
-        if (!isset($this->extensions)) {
-            $this->extensions = new Extensions();
-        }
+        $this->extensions ??= new Extensions();
         return $this->extensions;
     }
 

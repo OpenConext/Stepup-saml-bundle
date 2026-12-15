@@ -54,7 +54,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 class ReceivedAuthnRequestPostSignatureTest extends TestCase
 {
-    private const KEYS = __DIR__ . '/../../../Resources/keys';
+    private const string KEYS = __DIR__ . '/../../../Resources/keys';
 
     protected function setUp(): void
     {

@@ -90,24 +90,12 @@ class AttributeSet implements AttributeSetFactory, AttributeSetInterface
 
     public function containsAttributeDefinedBy(AttributeDefinition $attributeDefinition): bool
     {
-        foreach ($this->attributes as $attribute) {
-            if ($attributeDefinition->equals($attribute->getAttributeDefinition())) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->attributes, fn($attribute): bool => $attributeDefinition->equals($attribute->getAttributeDefinition()));
     }
 
     public function contains(Attribute $otherAttribute): bool
     {
-        foreach ($this->attributes as $attribute) {
-            if ($attribute->equals($otherAttribute)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->attributes, fn($attribute) => $attribute->equals($otherAttribute));
     }
 
     public function getIterator(): Traversable

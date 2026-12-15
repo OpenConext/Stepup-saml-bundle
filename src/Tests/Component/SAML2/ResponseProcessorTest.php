@@ -43,15 +43,18 @@ use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\AgentUnavailableException;
 use SimpleSAML\XMLSecurity\Exception\AuthenticationException;
 use SimpleSAML\XMLSecurity\Exception\AuthorizationException;
+use SimpleSAML\XMLSecurity\Exception\InvalidRequestException;
 use SimpleSAML\XMLSecurity\Exception\UnknownKeyException;
 use SimpleSAML\XMLSecurity\Key\PrivateKey;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
 use Surfnet\SamlBundle\Entity\IdentityProvider;
 use Surfnet\SamlBundle\Entity\ServiceProvider;
+use Surfnet\SamlBundle\Exception\UnsupportedSignatureAlgorithmException;
 use Surfnet\SamlBundle\Http\Exception\SignatureValidationFailedException;
 use Surfnet\SamlBundle\PrivateKeyAgent\KeyMap;
 use Surfnet\SamlBundle\SAML2\BridgeContainer;
 use Surfnet\SamlBundle\SAML2\Response\AssertionValues;
+use Surfnet\SamlBundle\SAML2\Response\ProcessedResponse;
 use Surfnet\SamlBundle\SAML2\Response\ResponseProcessor;
 use Surfnet\SamlBundle\Signing\CertificateKeys;
 use Surfnet\SamlBundle\Tests\FakePrivateKeyAgent;
@@ -61,11 +64,11 @@ use TypeError;
 
 class ResponseProcessorTest extends TestCase
 {
-    private const KEYS = __DIR__ . '/../../../Resources/keys';
-    private const ACS = 'https://sp.example.com/acs';
-    private const SP_ENTITY_ID = 'https://sp.example.com/metadata';
-    private const IDP_ENTITY_ID = 'https://idp.example.com/metadata';
-    private const REQUEST_ID = '_request';
+    private const string KEYS = __DIR__ . '/../../../Resources/keys';
+    private const string ACS = 'https://sp.example.com/acs';
+    private const string SP_ENTITY_ID = 'https://sp.example.com/metadata';
+    private const string IDP_ENTITY_ID = 'https://idp.example.com/metadata';
+    private const string REQUEST_ID = '_request';
 
     private ResponseProcessor $processor;
     private ServiceProvider $serviceProvider;
@@ -139,6 +142,129 @@ class ResponseProcessorTest extends TestCase
         $assertion = $this->process($this->response($this->encrypted($this->signedAssertion($this->assertion()))));
 
         $this->assertSame('john-doe', AssertionValues::nameId($assertion));
+    }
+
+    #[Test]
+    public function a_signed_response_is_returned_as_verified_together_with_its_assertion(): void
+    {
+        $received = $this->parse($this->signedResponse($this->response($this->encrypted($this->assertion()))));
+
+        $processed = $this->processor->processResponse($this->serviceProvider, $this->identityProvider, self::ACS, $received);
+
+        $verified = $processed->getVerifiedResponse();
+        $this->assertInstanceOf(Response::class, $verified);
+        $this->assertNotSame($received, $verified, 'The verified copy, not the received element, must be returned.');
+        $this->assertSame($received->getId()->getValue(), $verified->getId()->getValue());
+        $this->assertInstanceOf(EncryptedAssertion::class, $verified->getAssertions()[0]);
+        $this->assertSame('john-doe', AssertionValues::nameId($processed->getAssertion()));
+    }
+
+    #[Test]
+    public function an_unsigned_response_envelope_is_not_returned(): void
+    {
+        $processed = $this->processor->processResponse(
+            $this->serviceProvider,
+            $this->identityProvider,
+            self::ACS,
+            $this->parse($this->response($this->signedAssertion($this->assertion())))
+        );
+
+        $this->assertNull($processed->getVerifiedResponse());
+        $this->assertSame('john-doe', AssertionValues::nameId($processed->getAssertion()));
+    }
+
+    #[Test]
+    public function the_signature_algorithms_of_response_and_encrypted_assertion_are_returned(): void
+    {
+        $processed = $this->processor->processResponse(
+            $this->serviceProvider,
+            $this->identityProvider,
+            self::ACS,
+            $this->parse($this->signedResponse(
+                $this->response($this->encrypted($this->signedAssertion($this->assertion(), C::SIG_RSA_SHA384))),
+                C::SIG_RSA_SHA512
+            ))
+        );
+
+        $this->assertSame(C::SIG_RSA_SHA512, $processed->getResponseSignatureAlgorithm());
+        $this->assertSame(C::SIG_RSA_SHA384, $processed->getAssertionSignatureAlgorithm());
+    }
+
+    #[Test]
+    public function the_signature_algorithm_of_an_unsigned_element_is_null(): void
+    {
+        $process = fn (string $xml): ProcessedResponse => $this->processor->processResponse(
+            $this->serviceProvider,
+            $this->identityProvider,
+            self::ACS,
+            $this->parse($xml)
+        );
+
+        $this->assertNull($process($this->response($this->signedAssertion($this->assertion())))->getResponseSignatureAlgorithm());
+        $this->assertNull($process($this->signedResponse($this->response($this->assertion())))->getAssertionSignatureAlgorithm());
+    }
+
+    #[Test]
+    #[DataProvider('signatureLocations')]
+    public function an_additionally_forbidden_algorithm_is_rejected_by_name(string $location): void
+    {
+        $this->forbidForVerification(C::SIG_RSA_SHA512);
+        $assertion = $this->signedAssertion($this->assertion(), $location === 'response' ? C::SIG_RSA_SHA256 : C::SIG_RSA_SHA512);
+        $xml = match ($location) {
+            'response' => $this->signedResponse($this->response($assertion), C::SIG_RSA_SHA512),
+            'assertion' => $this->response($assertion),
+            'encrypted' => $this->signedResponse($this->response($this->encrypted($assertion))),
+        };
+
+        try {
+            $this->process($xml);
+            $this->fail('A forbidden algorithm must be rejected.');
+        } catch (UnsupportedSignatureAlgorithmException $exception) {
+            $this->assertSame(C::SIG_RSA_SHA512, $exception->getAlgorithm());
+        }
+    }
+
+    #[Test]
+    public function the_signature_of_an_error_response_can_be_verified_on_its_own(): void
+    {
+        $received = $this->parse($this->signedResponse($this->errorResponse()));
+
+        $verified = $this->processor->verifyResponseSignature($received, $this->identityProvider);
+
+        $this->assertNotSame($received, $verified);
+        $this->assertSame(self::REQUEST_ID, $verified->getInResponseTo()?->getValue());
+    }
+
+    #[Test]
+    public function an_unsigned_error_response_has_no_signature_to_verify(): void
+    {
+        $this->expectException(InvalidSignatureException::class);
+        $this->expectExceptionMessage('not signed');
+
+        $this->processor->verifyResponseSignature($this->parse($this->errorResponse()), $this->identityProvider);
+    }
+
+    #[Test]
+    public function an_error_response_altered_after_signing_is_rejected(): void
+    {
+        $tampered = str_replace(self::REQUEST_ID, '_other', $this->signedResponse($this->errorResponse()));
+
+        $this->expectException(InvalidSignatureException::class);
+
+        $this->processor->verifyResponseSignature($this->parse($tampered), $this->identityProvider);
+    }
+
+    #[Test]
+    public function an_error_response_signed_with_a_forbidden_algorithm_is_rejected(): void
+    {
+        $this->forbidForVerification(C::SIG_RSA_SHA512);
+
+        $this->expectException(UnsupportedSignatureAlgorithmException::class);
+
+        $this->processor->verifyResponseSignature(
+            $this->parse($this->signedResponse($this->errorResponse(), C::SIG_RSA_SHA512)),
+            $this->identityProvider
+        );
     }
 
     #[Test]
@@ -426,6 +552,8 @@ class ResponseProcessorTest extends TestCase
             $this->fail('An assertion for another key must be rejected.');
         } catch (InvalidAssertionException $exception) {
             $this->assertSame('The assertion could not be decrypted with any agent key', $exception->getMessage());
+            $this->assertInstanceOf(InvalidRequestException::class, $exception->getPrevious());
+            $this->assertNull($exception->getPrevious()->getPrevious());
         }
 
         $this->assertCount(2, $agent->requests);
@@ -565,6 +693,22 @@ class ResponseProcessorTest extends TestCase
         Assertion::fromXML(DOMDocumentFactory::fromString($xml)->documentElement);
     }
 
+    private function forbidForVerification(string $algorithm): void
+    {
+        ContainerSingleton::setContainer(
+            new BridgeContainer(new NullLogger(), new MockClock('2026-11-04T12:00:00Z'), [$algorithm])
+        );
+    }
+
+    private function errorResponse(): string
+    {
+        return str_replace(
+            'urn:oasis:names:tc:SAML:2.0:status:Success',
+            'urn:oasis:names:tc:SAML:2.0:status:Responder',
+            $this->response('')
+        );
+    }
+
     private function useAgent(): FakePrivateKeyAgent
     {
         $keyMap = new KeyMap([
@@ -594,12 +738,12 @@ class ResponseProcessorTest extends TestCase
 
     private function process(string $responseXml): Assertion
     {
-        return $this->processor->process(
-            $this->serviceProvider,
-            $this->identityProvider,
-            self::ACS,
-            Response::fromXML(DOMDocumentFactory::fromString($responseXml)->documentElement)
-        );
+        return $this->processor->process($this->serviceProvider, $this->identityProvider, self::ACS, $this->parse($responseXml));
+    }
+
+    private function parse(string $responseXml): Response
+    {
+        return Response::fromXML(DOMDocumentFactory::fromString($responseXml)->documentElement);
     }
 
     private function assertion(
@@ -685,10 +829,10 @@ class ResponseProcessorTest extends TestCase
         return $xml->ownerDocument->saveXml($xml);
     }
 
-    private function signedResponse(string $responseXml): string
+    private function signedResponse(string $responseXml, string $algorithm = C::SIG_RSA_SHA256): string
     {
         $response = Response::fromXML(DOMDocumentFactory::fromString($responseXml)->documentElement);
-        $response->sign((new SignatureAlgorithmFactory())->getAlgorithm(C::SIG_RSA_SHA256, $this->privateKey()));
+        $response->sign((new SignatureAlgorithmFactory())->getAlgorithm($algorithm, $this->privateKey()));
         $xml = $response->toXML();
 
         return $xml->ownerDocument->saveXml($xml);

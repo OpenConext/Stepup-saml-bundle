@@ -43,13 +43,13 @@ class RedirectBindingTest extends TestCase
 {
     use MockeryPHPUnitIntegration;
 
-    private const ENCODED_MESSAGE = 'fZFBb8IwDIXv%2FIoq97RNKKuIaFEFmlRpm6Zt2mG3UMyI1CRd4jL49wtlldgOXO3P7%2FnZi%2BVRt9EBnFfWFITFKVmWk4WXuu1E1ePevMBXDx6jwBkvhkZBemeElV55YaQGL7ARr9Xjg%2BBxKjpn0Ta2JdE6zCkjcZDeI3ZeJIk%2BUQ%2FuoBqggTyoLbgYjlJ3LZArk9se0geNsy6J6nVBpNzxKZvfUZbnU8oZm9IszyTdAWNZxrjc5JxE72PKoBDmvO%2BhNh6lwVBK04wyTtPZWzoXnInZ%2FINE1Wizssb3GtzrZfPabOFYkKBSITq16REuhDKf%2F5FyOKYY7Fw5XsF3Y%2Bi4sTo5B%2BOL5Jr8%2FcFTyF6vn22rmlN0b52WePs054ra0t2ACnTSeAUGw6pta79XDiRCQdD1QJLyYvn30%2BXkBw%3D%3D';
-    private const RAW_MESSAGE = <<<MESSAGE
+    private const string ENCODED_MESSAGE = 'fZFBb8IwDIXv%2FIoq97RNKKuIaFEFmlRpm6Zt2mG3UMyI1CRd4jL49wtlldgOXO3P7%2FnZi%2BVRt9EBnFfWFITFKVmWk4WXuu1E1ePevMBXDx6jwBkvhkZBemeElV55YaQGL7ARr9Xjg%2BBxKjpn0Ta2JdE6zCkjcZDeI3ZeJIk%2BUQ%2FuoBqggTyoLbgYjlJ3LZArk9se0geNsy6J6nVBpNzxKZvfUZbnU8oZm9IszyTdAWNZxrjc5JxE72PKoBDmvO%2BhNh6lwVBK04wyTtPZWzoXnInZ%2FINE1Wizssb3GtzrZfPabOFYkKBSITq16REuhDKf%2F5FyOKYY7Fw5XsF3Y%2Bi4sTo5B%2BOL5Jr8%2FcFTyF6vn22rmlN0b52WePs054ra0t2ACnTSeAUGw6pta79XDiRCQdD1QJLyYvn30%2BXkBw%3D%3D';
+    private const string RAW_MESSAGE = <<<MESSAGE
 <?xml version="1.0"?>
 <samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" Destination="%s" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="aaf23196-1773-2113-474a-fe114412ab72" Version="2.0" IssueInstant="2004-12-05T09:21:59Z" AssertionConsumerServiceIndex="0" AttributeConsumingServiceIndex="0"><saml:Issuer>https://sp.example.com/SAML2</saml:Issuer><samlp:NameIDPolicy Format="urn:oasis:names:tc:SAML:2.0:nameid-format:transient" AllowCreate="true"/></samlp:AuthnRequest>
 
 MESSAGE;
-    private const RAW_MESSAGE_NO_DESTINATION = <<<MESSAGE
+    private const string RAW_MESSAGE_NO_DESTINATION = <<<MESSAGE
 <?xml version="1.0"?>
 <samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="aaf23196-1773-2113-474a-fe114412ab72" Version="2.0" IssueInstant="2004-12-05T09:21:59Z" AssertionConsumerServiceIndex="0" AttributeConsumingServiceIndex="0"><saml:Issuer>https://sp.example.com/SAML2</saml:Issuer><samlp:NameIDPolicy Format="urn:oasis:names:tc:SAML:2.0:nameid-format:transient" AllowCreate="true"/></samlp:AuthnRequest>
 

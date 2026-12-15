@@ -30,6 +30,8 @@ How to install with Symfony 6.4 or 7.4
 ```yaml
 surfnet_saml:
     enable_authentication: false
+    # Optional: reject more signature algorithms on received messages; signing is not affected
+    # forbidden_signature_algorithms: ['http://www.w3.org/2001/04/xmldsig-more#rsa-sha256']
     hosted:
         attribute_dictionary:
             ignore_unknown_attributes: false
@@ -134,12 +136,13 @@ surfnet_saml:
 - `use_private_key_agent` (a literal boolean) exists for `service_provider`, `identity_provider` and `metadata`.
   Keys are matched by certificate fingerprint and only used for the operations they list.
 - `enabled` may use `%env(PKA_ENABLED)%` without a `bool:` cast; rebuild the container cache after changing it.
-- `algorithms.signature` must include RSA-SHA256 when a hosted identity signs through the agent.
+- `algorithms.signature` must include RSA-SHA256 when a hosted identity signs through the agent, and every other
+  algorithm passed to `Signing\Signers` for an agent identity.
 - Keep tokens out of configuration files, for example with the `file:` environment variable processor as above.
 - Certificate files are loaded on first agent use, so they need not be mounted during cache warmup. Once mounted,
   run `bin/console surfnet:saml:validate-private-key-agent` during deployment; it does not contact the agent.
 - Each signature or decryption is one agent request, without retries. An agent failure fails the operation and never
-  falls back to a local key.
+  falls back to a local key. Its exception is redacted: it never carries the token or the agent's response.
 - A service provider that receives encrypted assertions needs at least one key with `decrypt`. These keys are tried
   in configuration order, or only the one the IdP names in the `EncryptedKey`.
 - Rolling over the SP key: add the new key (with `sign` and `decrypt`) before the old one and point

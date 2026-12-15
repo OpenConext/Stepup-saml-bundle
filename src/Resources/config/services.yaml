@@ -109,6 +109,7 @@ services:
         arguments:
             - '@logger'
             - '@Psr\Clock\ClockInterface'
+            - [] # Replaced in the Surfnet\SamlBundle\DependencyInjection\SurfnetSamlExtension based on configuration
 
     Surfnet\SamlBundle\SAML2\BridgeContainer:
         alias: surfnet_saml.saml2.bridge_container

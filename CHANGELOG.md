@@ -17,13 +17,28 @@
 - Reject non-RSA XML signature methods
 - Migrate to `simplesamlphp/saml2` 7 (`^7.0.0-rc6`) and `simplesamlphp/xml-security` 3.1 (`~3.1.1`); remove
   `robrichards/xmlseclibs`
+- Require `simplesamlphp/xml-common` 3.2 or later, which fixes GHSA-j8x4-qxjh-vpwg
 - Require PHP 8.5; CI matrix is PHP 8.5 with Symfony 6.4/7.4
 - Add optional OpenConext Private Key Agent support (`surfnet_saml.private_key_agent`, `use_private_key_agent`) for
   AuthnRequest, metadata and hosted IdP signing and for encrypted-assertion decryption, without local key fallback
 - Add `SAML2\Response\ResponseProcessor`, which replaces saml2's `Response\Processor`: verifies signatures with the
   algorithm blacklist, continues with the verified element and decrypts assertions with local or agent keys
+- Add `ResponseProcessor::processResponse()`, which returns the validated assertion together with the verified
+  Response envelope (`null` when the Response is unsigned) and the algorithms of both signatures as
+  `SAML2\Response\ProcessedResponse`
+- Add `ResponseProcessor::verifyResponseSignature()` to verify a signed error Response
+- Add `surfnet_saml.forbidden_signature_algorithms` to reject more signature algorithms on received messages. Rejected
+  Response and Assertion algorithms throw `Exception\UnsupportedSignatureAlgorithmException`, an
+  `InvalidSignatureException` that names the algorithm
+- Redact Private Key Agent failures: the exception that reaches the application has no previous exception and no stack
+  frames of the agent client. Unexpected failures become an `Exception\PrivateKeyAgentException` without their message
 - Add `SAML2\Response\AssertionValues` for the values of the removed flat saml2 assertion accessors
-- Add `Signing\Signers` to select the signer of a hosted entity
+- Add `AuthnRequest::buildUnsignedRequestQuery()` and `RedirectBinding::createUnsignedResponseFor()` for explicitly
+  unsigned HTTP-Redirect AuthnRequests of requests created without a signer
+- Verify HTTP-Redirect AuthnRequest signatures with RSA-SHA384 and RSA-SHA512 as well as RSA-SHA256; the support check
+  and the verifier both reject other and blacklisted algorithms
+- Add `Signing\Signers` to select the signer of a hosted entity; every entry point takes an optional RSA-SHA256/384/512
+  algorithm (default RSA-SHA256), and `Signers::supports()` reports whether the blacklist allows one
 - Fix the saml2 container's algorithm blacklist, whose nested default never matched. RSA-SHA1, RSA-PSS-SHA1,
   HMAC-SHA1, RSA v1.5 key transport and 3DES content encryption are now rejected
 - Initialise the saml2 container for console commands too, when Symfony Console is installed

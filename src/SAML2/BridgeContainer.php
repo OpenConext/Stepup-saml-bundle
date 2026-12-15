@@ -39,10 +39,24 @@ class BridgeContainer extends AbstractContainer
      */
     final public const INFLATE_SIZE_LIMIT = 100 * 1024;
 
+    /**
+     * @param list<string> $forbiddenVerificationAlgorithms See getForbiddenVerificationAlgorithms()
+     */
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly ClockInterface $clock,
+        private readonly array $forbiddenVerificationAlgorithms = [],
     ) {
+    }
+
+    /**
+     * Signature algorithms that are rejected on received messages, in addition to the blacklist.
+     *
+     * @return list<string>
+     */
+    public function getForbiddenVerificationAlgorithms(): array
+    {
+        return $this->forbiddenVerificationAlgorithms;
     }
 
     /**

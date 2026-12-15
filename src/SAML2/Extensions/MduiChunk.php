@@ -25,7 +25,7 @@ use RuntimeException;
 class MduiChunk extends Chunk
 {
     public const MDUI_NAMESPACE = 'urn:oasis:names:tc:SAML:metadata:ui';
-    private const DISPLAY_NAME_ELEMENT = 'DisplayName';
+    private const string DISPLAY_NAME_ELEMENT = 'DisplayName';
 
     public function __construct(?DOMElement $value = null)
     {

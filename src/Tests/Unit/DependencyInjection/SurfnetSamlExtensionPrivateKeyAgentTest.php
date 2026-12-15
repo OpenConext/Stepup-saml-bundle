@@ -32,7 +32,7 @@ use Symfony\Component\DependencyInjection\Exception\RuntimeException as Containe
 
 class SurfnetSamlExtensionPrivateKeyAgentTest extends TestCase
 {
-    private const CERTIFICATE = '/path/to/sp.crt';
+    private const string CERTIFICATE = '/path/to/sp.crt';
 
     #[Test]
     public function without_an_agent_section_no_agent_services_are_registered(): void
@@ -91,6 +91,50 @@ class SurfnetSamlExtensionPrivateKeyAgentTest extends TestCase
         self::assertInstanceOf(ServiceClosureArgument::class, $registrar->getArgument(1));
         self::assertSame([C::SIG_RSA_SHA256, C::SIG_RSA_SHA384, C::SIG_RSA_SHA512], $registrar->getArgument(2));
         self::assertSame([C::KEY_TRANSPORT_OAEP_MGF1P, C::KEY_TRANSPORT_OAEP], $registrar->getArgument(3));
+    }
+
+    #[Test]
+    public function the_first_configuration_takes_precedence_for_agent_enablement_and_hosted_identities(): void
+    {
+        $container = $this->load([
+            $this->hosted(useAgent: true) + ['private_key_agent' => $this->agent()],
+            $this->hosted(useAgent: false) + ['private_key_agent' => ['enabled' => false]],
+        ]);
+
+        self::assertTrue($container->hasDefinition('surfnet_saml.private_key_agent.algorithm_registrar'));
+        self::assertSame(
+            ['surfnet_saml.hosted.service_provider' => self::CERTIFICATE],
+            $container->getDefinition('surfnet_saml.private_key_agent.key_map')->getArgument(1)
+        );
+    }
+
+    #[Test]
+    public function metadata_can_use_the_agent_without_specifying_a_private_key(): void
+    {
+        $config = $this->hosted() + ['private_key_agent' => $this->agent()];
+        $config['hosted']['metadata'] = [
+            'entity_id_route' => 'metadata',
+            'public_key' => self::CERTIFICATE,
+            'use_private_key_agent' => true,
+        ];
+
+        // Reading an undefined key also yields null, so the property assertion alone would miss the warning.
+        set_error_handler(static function (int $severity, string $message): never {
+            self::fail($message);
+        }, E_WARNING);
+        try {
+            $container = $this->load([$config]);
+        } finally {
+            restore_error_handler();
+        }
+
+        $metadata = $container->getDefinition('surfnet_saml.configuration.metadata')->getProperties();
+        self::assertTrue($metadata['usePrivateKeyAgent']);
+        self::assertNull($metadata['privateKey']);
+        self::assertSame(
+            ['surfnet_saml.hosted.metadata' => self::CERTIFICATE],
+            $container->getDefinition('surfnet_saml.private_key_agent.key_map')->getArgument(1)
+        );
     }
 
     #[Test]
@@ -295,6 +339,34 @@ class SurfnetSamlExtensionPrivateKeyAgentTest extends TestCase
         $this->expectExceptionMessage($message);
 
         $this->load([$config]);
+    }
+
+    #[Test]
+    public function forbidden_signature_algorithms_of_all_configurations_reach_the_saml2_container(): void
+    {
+        $algorithms = fn (array ...$extra): array => $this
+            ->load(array_map(fn (array $config): array => $this->hosted() + $config, $extra))
+            ->getDefinition('surfnet_saml.saml2.bridge_container')
+            ->getArgument(2);
+
+        self::assertSame([], $algorithms([]));
+        self::assertSame([], $algorithms(['forbidden_signature_algorithms' => null]));
+        self::assertEqualsCanonicalizing(
+            [C::SIG_RSA_SHA256, C::SIG_RSA_SHA384],
+            $algorithms(
+                ['forbidden_signature_algorithms' => [C::SIG_RSA_SHA256]],
+                ['forbidden_signature_algorithms' => [C::SIG_RSA_SHA384, C::SIG_RSA_SHA256]]
+            )
+        );
+    }
+
+    #[Test]
+    public function a_malformed_list_of_forbidden_signature_algorithms_is_rejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('forbidden_signature_algorithms must be a list');
+
+        $this->load([$this->hosted() + ['forbidden_signature_algorithms' => [[C::SIG_RSA_SHA256]]]]);
     }
 
     /**

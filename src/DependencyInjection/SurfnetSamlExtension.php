@@ -32,6 +32,9 @@ use Symfony\Component\DependencyInjection\Loader;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
 use function array_key_exists;
 
+/**
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
+ */
 class SurfnetSamlExtension extends Extension
 {
     public function load(array $configs, ContainerBuilder $container): void
@@ -49,6 +52,9 @@ class SurfnetSamlExtension extends Extension
         }
         $loader->load('saml_attributes.yaml');
 
+        $container
+            ->getDefinition('surfnet_saml.saml2.bridge_container')
+            ->replaceArgument(2, ForbiddenSignatureAlgorithms::fromConfigurations($configs));
         $this->parseHostedConfiguration($mergedConfig['hosted'], $container);
         if (array_key_exists('remote', $mergedConfig)) {
             $this->parseRemoteConfiguration($mergedConfig['remote'], $container);

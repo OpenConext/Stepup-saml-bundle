@@ -45,6 +45,17 @@ class Configuration implements ConfigurationInterface
                 ->defaultFalse()
             ->end();
 
+        $rootNode
+            ->children()
+                ->arrayNode('forbidden_signature_algorithms')
+                    ->info(
+                        'Signature algorithm URIs to reject on received messages, in addition to the built-in blacklist.'
+                        . ' Signing is not affected. Lists of several configuration files are combined.'
+                    )
+                    ->scalarPrototype()->end()
+                ->end()
+            ->end();
+
         $this->addHostedSection($rootNode);
         $this->addRemoteSection($rootNode);
         $rootNode

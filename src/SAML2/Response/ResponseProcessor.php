@@ -41,6 +41,7 @@ use SimpleSAML\SAML2\XML\samlp\Response;
 use SimpleSAML\XMLSecurity\XML\SignedElementInterface;
 use Surfnet\SamlBundle\Entity\IdentityProvider;
 use Surfnet\SamlBundle\Entity\ServiceProvider;
+use Surfnet\SamlBundle\Exception\UnsupportedSignatureAlgorithmException;
 use Surfnet\SamlBundle\PrivateKeyAgent\KeyMap;
 use Surfnet\SamlBundle\SAML2\Response\Validation\SessionNotOnOrAfter;
 use Surfnet\SamlBundle\Signing\CertificateKeys;
@@ -88,11 +89,27 @@ class ResponseProcessor
         string $destination,
         Response $response,
     ): Assertion {
+        return $this->processResponse($serviceProvider, $identityProvider, $destination, $response)->getAssertion();
+    }
+
+    /**
+     * Like process(), but also returns the Response envelope when its signature was verified.
+     *
+     * @throws PreconditionNotMetException when the Response is not a success or not addressed to this SP
+     * @throws InvalidResponseException when it cannot be trusted or does not carry exactly one valid assertion
+     */
+    public function processResponse(
+        ServiceProvider $serviceProvider,
+        IdentityProvider $identityProvider,
+        string $destination,
+        Response $response,
+    ): ProcessedResponse {
         $result = (new PreconditionValidator(new Destination($destination)))->validate($response);
         if (!$result->isValid()) {
             throw PreconditionNotMetException::createFromValidationResult($result);
         }
 
+        $responseAlgorithm = self::signatureAlgorithm($response);
         $responseIsSigned = $response->isSigned();
         if ($responseIsSigned) {
             $response = $this->verified($response, $identityProvider, Response::class);
@@ -108,6 +125,7 @@ class ResponseProcessor
             $assertion = $this->assertionDecrypter->decrypt($assertion, $serviceProvider, $identityProvider);
         }
 
+        $assertionAlgorithm = self::signatureAlgorithm($assertion);
         if ($assertion->isSigned()) {
             $assertion = $this->verified($assertion, $identityProvider, Assertion::class);
         } elseif (!$responseIsSigned) {
@@ -116,7 +134,32 @@ class ResponseProcessor
 
         $this->validate($assertion, $serviceProvider, $identityProvider, $destination, $response);
 
-        return $assertion;
+        return new ProcessedResponse(
+            $responseIsSigned ? $response : null,
+            $assertion,
+            $responseAlgorithm,
+            $assertionAlgorithm
+        );
+    }
+
+    /**
+     * Verifies only the signature of a Response, for Responses that processResponse() cannot handle.
+     *
+     * @return Response The Response as covered by its signature
+     * @throws InvalidSignatureException when the Response is unsigned or its signature cannot be verified
+     */
+    public function verifyResponseSignature(Response $response, IdentityProvider $identityProvider): Response
+    {
+        if (!$response->isSigned()) {
+            throw new InvalidSignatureException('The Response is not signed');
+        }
+
+        return $this->verified($response, $identityProvider, Response::class);
+    }
+
+    private static function signatureAlgorithm(SignedElementInterface $element): ?string
+    {
+        return $element->getSignature()?->getSignedInfo()->getSignatureMethod()->getAlgorithm()->getValue();
     }
 
     /**
@@ -136,7 +179,10 @@ class ResponseProcessor
         if ($signature !== null) {
             SignatureTransformGuard::assertNoForbiddenTransforms($signature->toXML());
         }
-        $algorithm = $signature?->getSignedInfo()->getSignatureMethod()->getAlgorithm()->getValue();
+        $algorithm = (string) self::signatureAlgorithm($element);
+        if (!SignatureAlgorithms::supportsVerification($algorithm)) {
+            throw new UnsupportedSignatureAlgorithmException($algorithm);
+        }
         $lastException = null;
 
         foreach (CertificateKeys::extract($this->keyLoader, $identityProvider) as $index => $key) {
@@ -146,7 +192,7 @@ class ResponseProcessor
 
             try {
                 $verified = $element->verify(
-                    SignatureAlgorithms::forVerification((string) $algorithm, CertificateKeys::toPublicKey($key))
+                    SignatureAlgorithms::forVerification($algorithm, CertificateKeys::toPublicKey($key))
                 );
                 if ($verified instanceof $expectedClass) {
                     return $verified;

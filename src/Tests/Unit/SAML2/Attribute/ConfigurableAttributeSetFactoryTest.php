@@ -34,7 +34,7 @@ use Surfnet\SamlBundle\Tests\Unit\SAML2\Attribute\Mock\DummyAttributeSet;
 
 class ConfigurableAttributeSetFactoryTest extends TestCase
 {
-    private const DUMMY_ATTRIBUTE_SET_CLASS = DummyAttributeSet::class;
+    private const string DUMMY_ATTRIBUTE_SET_CLASS = DummyAttributeSet::class;
 
     protected function setUp(): void
     {

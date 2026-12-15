@@ -28,8 +28,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class ValidateKeyMapCommandTest extends TestCase
 {
-    private const SIGNING_CERTIFICATE = __DIR__ . '/../../../Resources/keys/development_publickey.cer';
-    private const OTHER_CERTIFICATE = __DIR__ . '/../../Component/Metadata/keys/idp-cert.pem';
+    private const string SIGNING_CERTIFICATE = __DIR__ . '/../../../Resources/keys/development_publickey.cer';
+    private const string OTHER_CERTIFICATE = __DIR__ . '/../../Component/Metadata/keys/idp-cert.pem';
 
     #[Test]
     public function valid_mappings_succeed(): void
