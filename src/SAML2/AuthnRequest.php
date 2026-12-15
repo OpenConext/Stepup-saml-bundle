@@ -29,10 +29,10 @@ class AuthnRequest
     use AuthnRequestAccessorsTrait;
     use ExtensionsMapperTrait;
 
-    final public const PARAMETER_RELAY_STATE = 'RelayState';
-    final public const PARAMETER_REQUEST = 'SAMLRequest';
-    final public const PARAMETER_SIGNATURE = 'Signature';
-    final public const PARAMETER_SIGNATURE_ALGORITHM = 'SigAlg';
+    final public const string PARAMETER_RELAY_STATE = 'RelayState';
+    final public const string PARAMETER_REQUEST = 'SAMLRequest';
+    final public const string PARAMETER_SIGNATURE = 'Signature';
+    final public const string PARAMETER_SIGNATURE_ALGORITHM = 'SigAlg';
 
     private ?string $rawRequest = null;
 
@@ -128,7 +128,7 @@ class AuthnRequest
     {
         $nameId = $this->getRequestNameId()?->getContent()->getValue();
 
-        if ($nameId === null || $nameId === '' || $nameId === '0') {
+        if (in_array($nameId, [null, '', '0'], true)) {
             return null;
         }
 

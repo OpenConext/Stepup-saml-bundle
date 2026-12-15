@@ -21,9 +21,9 @@ namespace Surfnet\SamlBundle\Entity;
 use Surfnet\SamlBundle\Entity\ImmutableCollection\ServiceProviders;
 use Surfnet\SamlBundle\Exception\NotFound;
 
-final class StaticServiceProviderRepository implements ServiceProviderRepository
+final readonly class StaticServiceProviderRepository implements ServiceProviderRepository
 {
-    private readonly ServiceProviders $serviceProviders;
+    private ServiceProviders $serviceProviders;
 
     /**
      *

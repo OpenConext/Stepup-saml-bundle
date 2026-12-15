@@ -17,6 +17,7 @@
 - Reject non-RSA XML signature methods
 - Migrate to `simplesamlphp/saml2` 7 (`^7.0.0-rc6`) and `simplesamlphp/xml-security` 3.1 (`~3.1.1`); remove
   `robrichards/xmlseclibs`
+- Require `simplesamlphp/xml-common` 3.2 or later, which fixes GHSA-j8x4-qxjh-vpwg
 - Require PHP 8.5; CI matrix is PHP 8.5 with Symfony 6.4/7.4
 - Add optional OpenConext Private Key Agent support (`surfnet_saml.private_key_agent`, `use_private_key_agent`) for
   AuthnRequest, metadata and hosted IdP signing and for encrypted-assertion decryption, without local key fallback

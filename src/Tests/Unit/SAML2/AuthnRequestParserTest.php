@@ -27,7 +27,7 @@ use Surfnet\SamlBundle\SAML2\AuthnRequestParser;
 
 class AuthnRequestParserTest extends TestCase
 {
-    private const REQUEST = <<<XML
+    private const string REQUEST = <<<XML
 <samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"
     ID="_2b0226190ca1c22de6f66e85f5c95158" Version="2.0" IssueInstant="2014-09-22T13:42:00Z">
   <saml:Issuer>https://sp.example.com/metadata</saml:Issuer>
@@ -35,8 +35,8 @@ class AuthnRequestParserTest extends TestCase
 </samlp:AuthnRequest>
 XML;
 
-    private const TRANSIENT = 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient';
-    private const PERSISTENT = 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent';
+    private const string TRANSIENT = 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient';
+    private const string PERSISTENT = 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent';
 
     public static function invalidRequests(): iterable
     {

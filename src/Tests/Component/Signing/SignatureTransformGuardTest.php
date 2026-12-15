@@ -25,7 +25,7 @@ use Surfnet\SamlBundle\Signing\SignatureTransformGuard;
 
 class SignatureTransformGuardTest extends TestCase
 {
-    private const RESPONSE_WITH_SIGNATURE_TEMPLATE = <<<XML
+    private const string RESPONSE_WITH_SIGNATURE_TEMPLATE = <<<XML
 <?xml version="1.0"?>
 <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" ID="_response" Version="2.0" IssueInstant="2014-07-17T01:01:48Z">
     <saml:Issuer>http://idp.example.com/metadata.php</saml:Issuer>
@@ -50,7 +50,7 @@ class SignatureTransformGuardTest extends TestCase
 </samlp:Response>
 XML;
 
-    private const ASSERTION_SIGNATURE_TEMPLATE = <<<XML
+    private const string ASSERTION_SIGNATURE_TEMPLATE = <<<XML
 <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
     <ds:SignedInfo>
         <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>

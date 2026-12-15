@@ -61,11 +61,11 @@ use TypeError;
 
 class ResponseProcessorTest extends TestCase
 {
-    private const KEYS = __DIR__ . '/../../../Resources/keys';
-    private const ACS = 'https://sp.example.com/acs';
-    private const SP_ENTITY_ID = 'https://sp.example.com/metadata';
-    private const IDP_ENTITY_ID = 'https://idp.example.com/metadata';
-    private const REQUEST_ID = '_request';
+    private const string KEYS = __DIR__ . '/../../../Resources/keys';
+    private const string ACS = 'https://sp.example.com/acs';
+    private const string SP_ENTITY_ID = 'https://sp.example.com/metadata';
+    private const string IDP_ENTITY_ID = 'https://idp.example.com/metadata';
+    private const string REQUEST_ID = '_request';
 
     private ResponseProcessor $processor;
     private ServiceProvider $serviceProvider;

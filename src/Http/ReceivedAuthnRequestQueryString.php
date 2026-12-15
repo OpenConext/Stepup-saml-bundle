@@ -28,10 +28,10 @@ use Surfnet\SamlBundle\Signing\SignatureAlgorithms;
 
 final class ReceivedAuthnRequestQueryString implements SignatureVerifiable
 {
-    public const PARAMETER_REQUEST = 'SAMLRequest';
-    public const PARAMETER_SIGNATURE = 'Signature';
-    public const PARAMETER_SIGNATURE_ALGORITHM = 'SigAlg';
-    public const PARAMETER_RELAY_STATE = 'RelayState';
+    public const string PARAMETER_REQUEST = 'SAMLRequest';
+    public const string PARAMETER_SIGNATURE = 'Signature';
+    public const string PARAMETER_SIGNATURE_ALGORITHM = 'SigAlg';
+    public const string PARAMETER_RELAY_STATE = 'RelayState';
 
     private static array $samlParameters = [
         self::PARAMETER_REQUEST,

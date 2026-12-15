@@ -25,9 +25,9 @@ use Surfnet\SamlBundle\Entity\IdentityProvider;
  *
  * Protects the integrity and provides low level logic functions.
  */
-final class IdentityProviders
+final readonly class IdentityProviders
 {
-    private readonly array $identityProviders;
+    private array $identityProviders;
 
     /**
      *

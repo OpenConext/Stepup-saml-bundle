@@ -16,5 +16,8 @@ return RectorConfig::configure()
     ->withCodeQualityLevel(10)
     ->withSkip([
         \Rector\Php84\Rector\MethodCall\NewMethodCallWithoutParenthesesRector::class,
-        \Rector\Php84\Rector\Class_\DeprecatedAnnotationToDeprecatedAttributeRector::class,
+        // symfony/console is optional, and importing its Command exceeds PHPMD's coupling limit
+        \Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class => [
+            __DIR__ . '/../../src/DependencyInjection/SurfnetSamlExtension.php',
+        ],
     ]);

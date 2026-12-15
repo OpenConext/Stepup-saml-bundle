@@ -31,8 +31,8 @@ namespace Surfnet\SamlBundle\SAML2\Extensions;
  */
 final class ServiceNameFormatter
 {
-    private const MAX_CHARACTERS = 40;
-    private const TRUNCATION_SUFFIX = "\u{2026}";
+    private const int MAX_CHARACTERS = 40;
+    private const string TRUNCATION_SUFFIX = "\u{2026}";
 
     public static function format(string $raw): string
     {

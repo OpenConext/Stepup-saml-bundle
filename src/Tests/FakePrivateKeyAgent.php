@@ -77,7 +77,7 @@ final class FakePrivateKeyAgent implements ClientInterface
         $factory = $this->factory;
 
         (new AlgorithmRegistrar(
-            fn () => new PrivateKeyAgentSignatureBackend(
+            fn (): PrivateKeyAgentSignatureBackend => new PrivateKeyAgentSignatureBackend(
                 $this,
                 $factory,
                 $factory,
@@ -85,7 +85,7 @@ final class FakePrivateKeyAgent implements ClientInterface
                 $tokens,
                 $keyMap->resolverFor(PrivateKeyAgentConfiguration::OPERATION_SIGN)
             ),
-            fn () => new PrivateKeyAgentEncryptionBackend(
+            fn (): PrivateKeyAgentEncryptionBackend => new PrivateKeyAgentEncryptionBackend(
                 $this,
                 $factory,
                 $factory,

@@ -21,9 +21,9 @@ namespace Surfnet\SamlBundle\Entity;
 use Surfnet\SamlBundle\Entity\ImmutableCollection\IdentityProviders;
 use Surfnet\SamlBundle\Exception\NotFound;
 
-final class StaticIdentityProviderRepository implements IdentityProviderRepository
+final readonly class StaticIdentityProviderRepository implements IdentityProviderRepository
 {
-    private readonly IdentityProviders $identityProviders;
+    private IdentityProviders $identityProviders;
 
     /**
      *

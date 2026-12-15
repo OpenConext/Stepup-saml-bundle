@@ -29,8 +29,8 @@ use Surfnet\SamlBundle\PrivateKeyAgent\KeyMap;
 
 class KeyMapTest extends TestCase
 {
-    private const SIGNING_CERTIFICATE = __DIR__ . '/../../../Resources/keys/development_publickey.cer';
-    private const OTHER_CERTIFICATE = __DIR__ . '/../../Component/Metadata/keys/idp-cert.pem';
+    private const string SIGNING_CERTIFICATE = __DIR__ . '/../../../Resources/keys/development_publickey.cer';
+    private const string OTHER_CERTIFICATE = __DIR__ . '/../../Component/Metadata/keys/idp-cert.pem';
 
     #[Test]
     public function resolves_key_names_per_operation(): void

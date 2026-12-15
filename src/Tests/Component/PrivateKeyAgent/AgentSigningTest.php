@@ -325,7 +325,7 @@ class AgentSigningTest extends TestCase
     public static function agentIdentitiesWithoutCertificate(): iterable
     {
         yield 'hosted entity' => [
-            static fn () => Signers::forHostedEntity(new IdentityProvider([
+            static fn (): SignatureAlgorithmInterface => Signers::forHostedEntity(new IdentityProvider([
                 'entityId' => 'https://idp.example.com/metadata',
                 'privateKeys' => [],
                 'privateKeyAgent' => true,

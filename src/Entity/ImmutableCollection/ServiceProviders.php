@@ -25,9 +25,9 @@ use Surfnet\SamlBundle\Entity\ServiceProvider;
  *
  * Protects the integrity and provides low level logic functions.
  */
-final class ServiceProviders
+final readonly class ServiceProviders
 {
-    private readonly array $serviceProviders;
+    private array $serviceProviders;
 
     /**
      *

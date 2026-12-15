@@ -26,8 +26,8 @@ use Surfnet\SamlBundle\SAML2\ReceivedAuthnRequest;
 
 final class ReceivedAuthnRequestPost implements SignatureVerifiable
 {
-    public const PARAMETER_REQUEST = 'SAMLRequest';
-    public const PARAMETER_RELAY_STATE = 'RelayState';
+    public const string PARAMETER_REQUEST = 'SAMLRequest';
+    public const string PARAMETER_RELAY_STATE = 'RelayState';
 
     private ?string $relayState = null;
 

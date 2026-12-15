@@ -24,7 +24,7 @@ use RuntimeException;
 
 class GsspUserAttributesChunk extends Chunk
 {
-    private const SAML_ASSERTION_NAMESPACE = 'urn:oasis:names:tc:SAML:2.0:assertion';
+    private const string SAML_ASSERTION_NAMESPACE = 'urn:oasis:names:tc:SAML:2.0:assertion';
 
     public function __construct(?DOMElement $value = null)
     {

@@ -13,7 +13,7 @@
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "simplesamlphp/saml2": "^7.0.0-rc6",
-        "simplesamlphp/xml-common": "^3.0",
+        "simplesamlphp/xml-common": "^3.2",
         "simplesamlphp/xml-security": "~3.1.1",
         "symfony/clock": "^6.4|^7.4",
         "symfony/dependency-injection": "^6.3|^7.0",

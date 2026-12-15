@@ -28,10 +28,12 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use SimpleSAML\XMLSecurity\Alg\KeyTransport\KeyTransportAlgorithmFactory;
+use SimpleSAML\XMLSecurity\Alg\KeyTransport\KeyTransportAlgorithmInterface;
 use SimpleSAML\XMLSecurity\Alg\KeyTransport\PrivateKeyAgentRSA as PrivateKeyAgentKeyTransport;
 use SimpleSAML\XMLSecurity\Alg\Signature\PrivateKeyAgentRSA as PrivateKeyAgentSignature;
 use SimpleSAML\XMLSecurity\Alg\Signature\RSA;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
+use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface;
 use SimpleSAML\XMLSecurity\Backend\PrivateKeyAgent\PrivateKeyAgentEncryptionBackend;
 use SimpleSAML\XMLSecurity\Backend\PrivateKeyAgent\PrivateKeyAgentSignatureBackend;
 use SimpleSAML\XMLSecurity\Backend\PrivateKeyAgent\StaticKeyNameResolver;
@@ -46,7 +48,7 @@ use TypeError;
 
 class AlgorithmRegistrarTest extends TestCase
 {
-    private const KEYS = __DIR__ . '/../../../Resources/keys';
+    private const string KEYS = __DIR__ . '/../../../Resources/keys';
 
     /**
      * @var ArrayObject<int, RequestInterface>
@@ -59,11 +61,11 @@ class AlgorithmRegistrarTest extends TestCase
     {
         $factory = new Psr17Factory();
         $this->agentRequests = new ArrayObject();
-        $client = new class ($factory, $this->agentRequests) implements ClientInterface {
+        $client = new readonly class ($factory, $this->agentRequests) implements ClientInterface {
             /**
              * @param ArrayObject<int, RequestInterface> $requests
              */
-            public function __construct(private readonly Psr17Factory $factory, private readonly ArrayObject $requests)
+            public function __construct(private Psr17Factory $factory, private ArrayObject $requests)
             {
             }
 
@@ -78,7 +80,7 @@ class AlgorithmRegistrarTest extends TestCase
         $resolver = new StaticKeyNameResolver('test-key');
 
         $this->registrar = new AlgorithmRegistrar(
-            static fn () => new PrivateKeyAgentSignatureBackend(
+            static fn (): PrivateKeyAgentSignatureBackend => new PrivateKeyAgentSignatureBackend(
                 $client,
                 $factory,
                 $factory,
@@ -86,7 +88,7 @@ class AlgorithmRegistrarTest extends TestCase
                 $tokens,
                 $resolver
             ),
-            static fn () => new PrivateKeyAgentEncryptionBackend(
+            static fn (): PrivateKeyAgentEncryptionBackend => new PrivateKeyAgentEncryptionBackend(
                 $client,
                 $factory,
                 $factory,
@@ -187,7 +189,7 @@ class AlgorithmRegistrarTest extends TestCase
             self::assertSame('The agent backend cannot be constructed', $exception->getMessage());
         }
         $this->assertCertificateIsNotRoutedToTheAgent(
-            fn () => (new KeyTransportAlgorithmFactory())->getAlgorithm(C::KEY_TRANSPORT_OAEP_MGF1P, $this->certificate())
+            fn (): KeyTransportAlgorithmInterface => (new KeyTransportAlgorithmFactory())->getAlgorithm(C::KEY_TRANSPORT_OAEP_MGF1P, $this->certificate())
         );
     }
 
@@ -197,10 +199,10 @@ class AlgorithmRegistrarTest extends TestCase
         AlgorithmRegistrar::reset();
 
         $this->assertCertificateIsNotRoutedToTheAgent(
-            fn () => (new SignatureAlgorithmFactory())->getAlgorithm(C::SIG_RSA_SHA256, $this->certificate())
+            fn (): SignatureAlgorithmInterface => (new SignatureAlgorithmFactory())->getAlgorithm(C::SIG_RSA_SHA256, $this->certificate())
         );
         $this->assertCertificateIsNotRoutedToTheAgent(
-            fn () => (new KeyTransportAlgorithmFactory())->getAlgorithm(C::KEY_TRANSPORT_OAEP_MGF1P, $this->certificate())
+            fn (): KeyTransportAlgorithmInterface => (new KeyTransportAlgorithmFactory())->getAlgorithm(C::KEY_TRANSPORT_OAEP_MGF1P, $this->certificate())
         );
     }
 

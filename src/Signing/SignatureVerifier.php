@@ -118,14 +118,14 @@ class SignatureVerifier
     public function isSignedWith(AuthnRequest $request, X509 $publicKey): bool
     {
         if (!$request->isSigned()
-            || !SignatureAlgorithms::supportsRedirectVerification((string) $request->getSignatureAlgorithm())
+            || !SignatureAlgorithms::supportsRedirectVerification($request->getSignatureAlgorithm())
         ) {
             return false;
         }
 
         $this->logger->debug(sprintf('Attempting to verify signature with certificate "%s"', $publicKey->getCertificate()));
         $verifier = SignatureAlgorithms::forRedirectVerification(
-            (string) $request->getSignatureAlgorithm(),
+            $request->getSignatureAlgorithm(),
             CertificateKeys::toPublicKey($publicKey)
         );
 

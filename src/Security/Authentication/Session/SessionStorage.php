@@ -29,8 +29,8 @@ class SessionStorage implements AuthenticatedSessionStateHandler, SamlAuthentica
     /**
      * Session keys
      */
-    private const AUTH_SESSION_KEY = '__auth/';
-    private const SAML_SESSION_KEY = '__saml/';
+    private const string AUTH_SESSION_KEY = '__auth/';
+    private const string SAML_SESSION_KEY = '__saml/';
 
     public function __construct(private readonly RequestStack $requestStack)
     {

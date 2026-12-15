@@ -32,7 +32,7 @@ use Symfony\Component\DependencyInjection\Exception\RuntimeException as Containe
 
 class SurfnetSamlExtensionPrivateKeyAgentTest extends TestCase
 {
-    private const CERTIFICATE = '/path/to/sp.crt';
+    private const string CERTIFICATE = '/path/to/sp.crt';
 
     #[Test]
     public function without_an_agent_section_no_agent_services_are_registered(): void
